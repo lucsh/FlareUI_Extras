@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: FlareUI Extras
+## Notes: More Frame Styles for FlareUI: Runic, Gemstone and Azerite (which needs AzeriteUI6 or TSFrames in the AddOns folder for its art; it can stay disabled). And an Auto Fade page: hide what you don't need out of combat.
+## Version: 0.5.0
+## IconTexture: Interface\AddOns\FlareUI_Extras\Icon
+## Category: User Interface
+## Dependencies: FlareUI
+## SavedVariables: FlareUI_ExtrasDB
+
+Art.lua
+Style.lua
+Shape.lua
+Runic.lua
+AutoFade.lua
+Core.lua

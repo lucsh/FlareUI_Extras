@@ -10,27 +10,65 @@ local COLOR = { 1, 0.35, 0.2 }                       -- (as Runic's gem shows co
 local FRAME, GEM = { w = 150, h = 169 }, { w = 88, h = 104 }   -- the art's proportions
 local function Art(name) return "Interface\\AddOns\\FlareUI_Extras\\Runic\\" .. name .. ".tga" end
 
-local points = setmetatable({}, { __mode = "k" })    -- FlareUI's point -> { count, size }
+local points = setmetatable({}, { __mode = "k" })    -- FlareUI's point -> { count, size, seen }
 
 local function On() return ns.db and ns.db.plateGems and ns.db.plateGems[ns.Profile()] or false end
 
+-- A gained point lights up white for a moment, stone and all
+local function BuildFlash(stone, level)
+    local flash = CreateFrame("Frame", nil, stone)
+    flash:SetFrameLevel(level)
+    flash:SetAlpha(0)
+    for key, art in pairs({ gem = "GemPoint", frame = "GemPointFrame" }) do
+        flash[key] = flash:CreateTexture(nil, "OVERLAY")
+        flash[key]:SetTexture(Art(art))
+        flash[key]:SetBlendMode("ADD")
+    end
+    flash.gem:SetVertexColor(1, 0.85, 0.7)
+    flash.anim = flash:CreateAnimationGroup()
+    for order, step in ipairs({ { 0, 1, 0.1 }, { 1, 0, 0.5 } }) do
+        local a = flash.anim:CreateAnimation("Alpha")
+        a:SetFromAlpha(step[1])
+        a:SetToAlpha(step[2])
+        a:SetDuration(step[3])
+        a:SetOrder(order)
+    end
+    return flash
+end
+
+local function Flash(stone)
+    -- (FlareUI shows its row only after setting the points: nothing plays on a hidden frame)
+    if not stone:IsVisible() then stone.waiting = true return end
+    stone.flash.anim:Stop()
+    stone.flash.anim:Play()
+end
+
 local function Build(p)
     local stone = CreateFrame("Frame", nil, p)
-    local socket = stone:CreateTexture(nil, "BACKGROUND")
-    socket:SetTexture(Art("GemPoint"))
-    socket:SetVertexColor(0.1, 0.1, 0.12)
-    -- full or empty by its range: the count can be secret, and is only handed on
-    local lit = CreateFrame("StatusBar", nil, stone)
-    lit:SetStatusBarTexture(Art("GemPoint"))
-    lit:SetStatusBarColor(COLOR[1], COLOR[2], COLOR[3])
-    lit:SetMinMaxValues(p.index - 1, p.index)
-    local top = CreateFrame("Frame", nil, stone)
-    top:SetAllPoints()
-    top:SetFrameLevel(lit:GetFrameLevel() + 1)
-    local frame = top:CreateTexture(nil, "ARTWORK")
-    frame:SetTexture(Art("GemPointFrame"))
-    frame:SetAllPoints()
-    stone.socket, stone.lit = socket, lit
+    -- gem and frame are both bars, full or empty by their range: a point you don't have shows nothing, and the count,
+    -- which can be secret, is only handed on
+    local function Bar(art, level)
+        local bar = CreateFrame("StatusBar", nil, stone)
+        bar:SetFrameLevel(stone:GetFrameLevel() + level)
+        bar:SetStatusBarTexture(Art(art))
+        bar:SetMinMaxValues(p.index - 1, p.index)
+        return bar
+    end
+    stone.lit, stone.frame = Bar("GemPoint", 1), Bar("GemPointFrame", 2)
+    stone.lit:SetStatusBarColor(COLOR[1], COLOR[2], COLOR[3])
+    stone.flash = BuildFlash(stone, stone:GetFrameLevel() + 3)
+    stone:SetScript("OnShow", function()
+        if not stone.waiting then return end
+        stone.waiting = nil
+        Flash(stone)
+    end)
+    -- FlareUI doesn't tell its points of a count of 0, it hides them. (Hidden for another reason, as a plate off the
+    -- screen, they keep their count, and don't flash when they are back.)
+    stone:SetScript("OnHide", function()
+        stone.waiting = nil
+        stone.flash.anim:Stop()
+        if ns.Plain(GetComboPoints("player", "target")) == 0 then points[p].seen = 0 end
+    end)
     return stone
 end
 
@@ -42,8 +80,11 @@ local function Size(p, size)
     stone:SetSize(w, FRAME.h * k)
     stone:ClearAllPoints()
     stone:SetPoint("TOP", p, "TOP")                  -- (it is taller: down, away from the health bar)
-    ns.Centre(stone.socket, GEM.w * k, GEM.h * k, stone)
+    ns.Centre(stone.frame, w, FRAME.h * k, stone)
     ns.Centre(stone.lit, GEM.w * k, GEM.h * k, stone)
+    ns.Centre(stone.flash, w, FRAME.h * k, stone)
+    ns.Centre(stone.flash.gem, GEM.w * k * 1.2, GEM.h * k * 1.2, stone.flash)
+    ns.Centre(stone.flash.frame, w * 1.2, FRAME.h * k * 1.2, stone.flash)
 end
 
 -- after FlareUI drew its point
@@ -61,6 +102,7 @@ local function Dress(p)
     p.gem:Hide()
     if p.blizz then p.blizz:Hide() end
     p.fuxStone.lit:SetValue(kept.count)
+    p.fuxStone.frame:SetValue(kept.count)
     p.fuxStone:Show()
 end
 
@@ -71,7 +113,7 @@ if PG.usable then
     function flare.CreateComboPoint(parent, i, size, black, ...)
         local p = create(parent, i, size, black, ...)
         if not black and p and p.gem and p.index then
-            points[p] = { count = 0, size = size }
+            points[p] = { count = 0, size = size, seen = 0 }
             Dress(p)
         end
         return p
@@ -83,11 +125,16 @@ if PG.usable then
             Size(p, size)
         end
     end
-    function flare.SetComboPoint(p, count, ...)
-        set(p, count, ...)
-        if points[p] then
-            points[p].count = count
+    function flare.SetComboPoint(p, count, animate, ...)
+        set(p, count, animate, ...)
+        local kept = points[p]
+        if kept then
+            kept.count = count
             Dress(p)
+            -- animate: FlareUI's word that this isn't a new target. A hidden count can't be compared: no flash
+            local now, seen = ns.Plain(count), kept.seen
+            kept.seen = now
+            if animate and now and seen and On() and seen < p.index and p.index <= now then Flash(p.fuxStone) end
         end
     end
 end
@@ -109,7 +156,7 @@ function PG.Start()
     -- beside each of FlareUI's two switches: its own plates', and Blizzard's plates'
     for key, beside in pairs({ ["np.comboGems"] = S.rows["np.comboPoints"], ["qol.comboGems"] = S.rows["qol.plateCombo"] }) do
         copy.rows[key] = { label = "Gem Combo Points", tags = { "runic", "gem" },
-            desc = "Combo points on nameplates as gems in stone frames, like the gem of the Runic frame style. For every type of plate. If they look small, raise Combo Point Scale on FlareUI's Nameplates page." }
+            desc = "Combo points on nameplates as gems in stone frames, like the gem of the Runic frame style. Only the points you have are shown. For every type of plate. If they look small, raise Combo Point Scale on FlareUI's Nameplates page." }
         S:Row{ key = key, tab = beside.tab, section = beside.section, half = true,
             get = On, set = Set, resetValue = function() return false end,
             hidden = function() return beside:IsHidden() or not beside:Get() end,

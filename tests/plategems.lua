@@ -26,6 +26,7 @@ function EXTRAS(ui, ns, env)
 end
 local ui, ns, env, NP, db, plate, setPoints = assert(loadstring(source ..
     "\nreturn ui, ns, env, NP, db, plate, function(v) points = v end", "=plate-setup"))()
+env.issecretvalue = function(v) return v == "hidden" end
 env.canaccessvalue = function(v) return v ~= "hidden" end
 
 -- the settings: beside FlareUI's own switches
@@ -61,13 +62,58 @@ for i, p in ipairs(gems()) do
     local low, high = lit:GetMinMaxValues()
     assert(look(p) == "stone" and not p.blizz:IsShown() and not p.gem:IsShown())
     assert(low == i - 1 and high == i and lit:GetValue() == 3, "lit by its range")
+    local frame = p.fuxStone.frame
+    low, high = frame:GetMinMaxValues()
+    assert(low == i - 1 and high == i and frame:GetValue() == 3, "its frame too: an empty point shows nothing")
+    assert(#p.fuxStone.regions == 0, "nothing drawn that is always there")
     assert(p.fuxStone:GetWidth() <= ns.ComboPointStep(14), "clear of its neighbour")
 end
-setPoints(5) ui:emit("UNIT_POWER_FREQUENT", "player", "COMBO_POINTS")
+-- the client tells every frame inside when the row is shown or hidden; the double tells only the row
+do
+    local function Tell(f, event)
+        for _, c in ipairs(f.children) do
+            if c:IsShown() then c:RunScript(event) Tell(c, event) end
+        end
+    end
+    local r = gems()[1]:GetParent()
+    for name, event in pairs({ Show = "OnShow", Hide = "OnHide" }) do
+        local plain = r[name]
+        r[name] = function(self)
+            local was = self:IsShown()
+            plain(self)
+            if was ~= self:IsShown() then Tell(self, event) end
+        end
+    end
+end
+-- a gained point flashes, by itself
+local function flashed()
+    local list = {}
+    for i, p in ipairs(gems()) do
+        local anim = p.fuxStone.flash.anim
+        if anim:IsPlaying() then list[#list + 1] = i end
+        anim:Stop()
+    end
+    return table.concat(list, " ")
+end
+local function gain(n) setPoints(n) ui:emit("UNIT_POWER_FREQUENT", "player", "COMBO_POINTS") end
+assert(flashed() == "", "none for being switched on")
+gain(4) assert(flashed() == "4")
+gain(4) assert(flashed() == "", "none without a gain")
+gain(0) assert(flashed() == "")
+gain(1) assert(flashed() == "1", "the first one after spending them")
+gain(3) assert(flashed() == "2 3", "two at once")
+-- the plate leaves the screen and comes back
+local ours = NP.PartsFor
+NP.PartsFor = function() end NP.ComboPlateChanged()
+NP.PartsFor = ours NP.ComboPlateChanged()
+assert(gems()[1]:IsVisible() and flashed() == "", "a plate that is back")
+-- another target, with points on it
+setPoints(5) ui:emit("PLAYER_TARGET_CHANGED") assert(flashed() == "", "a new target")
+gain("hidden") assert(flashed() == "") gain(5) assert(flashed() == "", "a hidden count compares with nothing")
 assert(gems()[5].fuxStone.lit:GetValue() == 5 and look(gems()[5]) == "stone")
 -- a hidden count is handed on as it is
 ns.SetComboPoint(gems()[1], "hidden", true)
-assert(gems()[1].fuxStone.lit:GetValue() == "hidden" and look(gems()[1]) == "stone")
+assert(gems()[1].fuxStone.lit:GetValue() == "hidden" and gems()[1].fuxStone.frame:GetValue() == "hidden" and look(gems()[1]) == "stone")
 ns.SetComboPoint(gems()[1], 5, false)
 -- FlareUI's size
 local w = gems()[1].fuxStone:GetWidth()
@@ -85,6 +131,7 @@ assert(look(sample) == "stone")
 -- off again: FlareUI's, with the count it had
 row:Set(false)
 assert(look(gems()[1]) == "blizz" and gems()[5].blizz.lit and look(sample) == "blizz")
-row:Set(true) account = "Alt"
+gain(1) gain(2) row:Set(true) assert(flashed() == "", "none left over from while it was off")
+account = "Alt"
 assert(row:Get() == false, "each FlareUI profile has its own")
 print("plategems: ok")

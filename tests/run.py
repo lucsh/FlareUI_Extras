@@ -9,7 +9,7 @@ for test in ("runic.lua", "gemstone.lua"):
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)   # each on fresh frames
     lua.globals().ADDON_DIR = os.path.dirname(here)
     lua.execute(read("setup.lua") + read(test))
-for test in ("autofade.lua", "plategems.lua"):       # on other FlareUI test setups
+for test in ("autofade.lua", "plategems.lua", "platepull.lua"):       # on other FlareUI test setups
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
     lua.globals().ADDON_DIR = os.path.dirname(here)
     lua.execute(read(test))

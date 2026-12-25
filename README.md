@@ -13,6 +13,10 @@ Adds two Frame Styles to FlareUI's settings. FlareUI still fills, colours and la
 **Gem Combo Points** (FlareUI's Nameplates page, beside Combo Points; off until you tick it) draws the combo
 points on nameplates as small gems in stone frames, only the ones you have.
 
+**Pull Distance** (FlareUI's Nameplates page, Threat & Icons tab; off until you pick when) shows, beside enemies
+that haven't noticed you, about how many yards you can still go before they attack. It is an estimate from its level
+and yours, in steps of 5 yards: the game doesn't tell addons the exact distance to an enemy.
+
 Also adds an **Auto Fade** page to FlareUI's settings: pick what fades while you are out of combat with no
 target. FlareUI's own fader does it; its Edit Mode choices are kept and come back when Auto Fade is off.
 The idea is from the addon Conceal; none of its code is used.

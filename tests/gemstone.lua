@@ -11,20 +11,22 @@ assert(art(player.Power:GetStatusBarTexture()) == "GemBig" and player.Power.SetO
 assert(art(player.RingFrame.Art) == "GemFrameBig" and not player.Portrait:GetParent():IsShown())
 assert(gem(player).Text:GetText() == "48" and not gem(player).Frame:IsShown() and not gem(player).Sub:IsShown())
 assert(not player.PowerText:GetParent():IsShown())
--- the target: its portrait, a small gem
-assert(art(target.Power:GetStatusBarTexture()) == "Gem" and art(target.RingFrame.Art) == "Ring")
-assert(target.Portrait:GetParent() == target and gem(target).Frame:IsShown())
+-- the focus: its portrait, a small gem; the target: no gem at all
+assert(target.Portrait:GetParent() == target and not gem(target):IsShown() and target.Power:GetAlpha() == 0)
+target.Power:SetValue(65) assert(not gem(target):IsShown() and target.Power:GetAlpha() == 0)
+assert(art(focus.Power:GetStatusBarTexture()) == "Gem" and art(focus.RingFrame.Art) == "Ring")
+assert(focus.Portrait:GetParent() == focus and gem(focus).Frame:IsShown())
 -- no stone bar anywhere
 for _, w in ipairs(ui.widgets) do assert(art(w) ~= "PowerFrame") end
 
--- a target without power: no gem
+-- a focus without power: no gem
 local realMax = env.UnitPowerMax
 env.UnitPowerMax = function() return 0 end
-target.Power:SetValue(0)
-assert(gem(target):GetAlpha() == 0 and target.Power:GetAlpha() == 0 and player.Power:GetAlpha() == 1)
+focus.Power:SetValue(0)
+assert(gem(focus):GetAlpha() == 0 and focus.Power:GetAlpha() == 0 and player.Power:GetAlpha() == 1)
 env.UnitPowerMax = realMax
-target.Power:SetValue(65)
-assert(gem(target):GetAlpha() == 1 and target.Power:GetAlpha() == 1)
+focus.Power:SetValue(65)
+assert(gem(focus):GetAlpha() == 1 and focus.Power:GetAlpha() == 1)
 
 -- a rogue: energy, and the combo points under it
 state.player.class, env.ComboPoints = "ROGUE", 3
@@ -45,17 +47,17 @@ local e = UF.DrawSample(sample, "gemstone", { preset = true })
 env.UnitPower = realPower
 assert(#errors == 0, errors[1])
 assert(e.width > 0 and tonumber(gem(sample.dressed.gemstone).Text:GetText()))
--- leaving Edit Mode: the target is gone and its frame turns to a sample, health colour first, while the power bar
+-- leaving Edit Mode: the focus is gone and its frame turns to a sample, health colour first, while the power bar
 -- still holds the real, secret number (and the client may go on calling its value secret)
-local was, editing = state.target, ns.EditPreviewing
+local was, editing = state.focus, ns.EditPreviewing
 env.UnitPowerMax = function() return "hidden" end
-target.Power:SetValue("hidden")
-state.target, ns.EditPreviewing = nil, function() return true end
-target.Health:SetStatusBarColor(0.5, 0.5, 0.5)
-assert(gem(target).Text:GetText() == "")
+focus.Power:SetValue("hidden")
+state.focus, ns.EditPreviewing = nil, function() return true end
+focus.Health:SetStatusBarColor(0.5, 0.5, 0.5)
+assert(gem(focus).Text:GetText() == "")
 local getValue = Widget.GetValue
 function Widget:GetValue() return "hidden" end
-target.Power:SetValue(0.5)
-assert(gem(target).Text:GetText() == "1500", gem(target).Text:GetText())
-Widget.GetValue, state.target, ns.EditPreviewing = getValue, was, editing
+focus.Power:SetValue(0.5)
+assert(gem(focus).Text:GetText() == "1500", gem(focus).Text:GetText())
+Widget.GetValue, state.focus, ns.EditPreviewing = getValue, was, editing
 print("gemstone: ok")

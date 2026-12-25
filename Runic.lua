@@ -1,6 +1,7 @@
 -- Runic: gold ring and health frame, a stone power bar and a gem.
 -- Gemstone (gemOnly): no power bar. The player's portrait gives way to a big gem that fills with the power; the
 -- others keep theirs, with a small gem that fills.
+-- The target has no gem in either.
 -- The art is this addon's own (Runic/, cut by tools/art.py). FlareUI's bars, texts, portrait and ring are given that art and its places.
 -- All numbers are pixels of the design's mockup, from the middle of the health bar, with the portrait on
 -- the left; k scales them so that the bar is as long as FlareUI made it.
@@ -19,6 +20,7 @@ local LEVEL = 38             -- the level's font size: two digits inside the bad
 local GEM = { x = -340.5, down = 86, w = 88, h = 104, frameW = 150, frameH = 169 }
 local BIG = { w = 187, h = 216, frameW = 320, frameH = 361 }
 local POWER = { x = 44.5, y = -116, w = 658, h = 63 }
+local BARE = { x = 26.5, w = 694 }   -- without a gem over its end, the bar fills the stone frame up to the ring
 
 local function Art(name) return "Interface\\AddOns\\FlareUI_Extras\\Runic\\" .. name .. ".tga" end
 
@@ -59,10 +61,18 @@ local function FadeAtZero(unit, ...)
     if not ok then for _, region in ipairs(regions) do region:SetAlpha(1) end end
 end
 
+local function HasGem(f) return f.fuiUnit ~= "target" end
+
 -- the numbers can be secret: only handed on to the text
 local function FillGem(skin)
     local gem, f = skin.Gem, skin.f
     if not gem then return end
+    if not HasGem(f) then
+        gem:Hide()
+        if ns.styles[skin.style].gemOnly then f.Power:SetAlpha(0) end   -- (there the bar is the gem)
+        if skin.Runes then skin.Runes:SetVertexColor(f.Power:GetStatusBarColor()) end
+        return
+    end
     local combo, gemOnly = ShowsCombo(f), ns.styles[skin.style].gemOnly
     -- the gem is the only place for the power: combo points go on a line under it
     gem.Sub:SetShown(gemOnly and combo)
@@ -153,7 +163,8 @@ local function ShapePower(skin, f, k, sx, look)
     local health, power, front = f.Health, f.Power, skin.Front
     local side = sx > 0 and "" or "Flipped"
     local l, r = sx > 0 and 0 or 1, sx > 0 and 1 or 0
-    Centre(power, POWER.w * k, POWER.h * k, health, sx * POWER.x * k, POWER.y * k)
+    local bar = HasGem(f) and POWER or BARE
+    Centre(power, bar.w * k, POWER.h * k, health, sx * bar.x * k, POWER.y * k)
     power:SetStatusBarTexture(Art("PowerFill" .. side))
     power.bg:SetTexture(Art("PowerFill" .. side))
 

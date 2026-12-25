@@ -8,6 +8,7 @@ Adds two Frame Styles to FlareUI's settings. FlareUI still fills, colours and la
 - **Runic**: gold ring and health bar, stone power bar and a gem. Its art is included (`Runic/`).
 - **Gemstone**: Runic without a power bar. Your portrait is a big gem that fills with your power; other
   frames keep the portrait and get a small gem.
+- The target frame has no gem in either style, so Gemstone shows no power for your target.
 
 **Gem Combo Points** (FlareUI's Nameplates page, beside Combo Points; off until you tick it) draws the combo
 points on nameplates as small gems in stone frames, only the ones you have.

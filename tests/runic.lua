@@ -32,8 +32,11 @@ for _, f in ipairs({ player, target, focus }) do
     assert(art(f.Power:GetStatusBarTexture()) == "PowerFill" .. side)
     assert(art(f.RingFrame.Art) == "Ring" and art(f.RingFrame.Disc.Tex) == "Badge")
     assert(f.Portrait:GetParent() == f and f.Border:GetParent() ~= f)
-    assert(gem(f) and gem(f):IsShown())
+    assert(gem(f) and gem(f):IsShown() == (f ~= target), "the target has no gem")
 end
+assert(near(target.Power:GetWidth() / target.Health:GetWidth(), 694 / 719), "its bar reaches the ring instead")
+assert(near(player.Power:GetWidth() / player.Health:GetWidth(), 658 / 719))
+target.Power:SetValue(65) assert(not gem(target):IsShown() and target.Power:GetAlpha() == 1)
 assert(near(player.Health:GetWidth(), 212), "FlareUI's length")
 
 -- the gem: FlareUI's power, in its colour
@@ -59,22 +62,22 @@ state.power, state.player.class = 0, "MAGE"
 
 -- an enemy without power: no number, the gem in the health bar's colour; with power, the count again
 local realMax, realPercent = env.UnitPowerMax, env.UnitPowerPercent
-env.UnitPowerMax = function(unit) return unit == "target" and 0 or 100 end
-target.Health:SetStatusBarColor(0.9, 0.2, 0.1)
-assert(gem(target).Text:GetText() == "" and gem(target).Stone.color[1] == 0.9)
+env.UnitPowerMax = function(unit) return unit == "focus" and 0 or 100 end
+focus.Health:SetStatusBarColor(0.9, 0.2, 0.1)
+assert(gem(focus).Text:GetText() == "" and gem(focus).Stone.color[1] == 0.9)
 env.UnitPowerMax = function() return 100 end
-target.Power:SetStatusBarColor(0.1, 0.2, 0.8)
-assert(gem(target).Text:GetText() == "65" and gem(target).Stone.color[3] == 0.8)
+focus.Power:SetStatusBarColor(0.1, 0.2, 0.8)
+assert(gem(focus).Text:GetText() == "20" and gem(focus).Stone.color[3] == 0.8)
 -- the game hides the maximum: nothing compared, its own answer fades the number
 env.UnitPowerMax = function() return "hidden" end
 env.C_CurveUtil = { CreateCurve = function() return { SetType = function() end, AddPoint = function() end } end }
 env.Enum.LuaCurveType = { Step = 1 }
 env.UnitPowerPercent = function() return "hidden" end
-target.Power:SetValue(65)
-assert(gem(target).Text.alpha == "hidden" and #errors == 0)
+focus.Power:SetValue(65)
+assert(gem(focus).Text.alpha == "hidden" and #errors == 0)
 env.UnitPowerMax, env.UnitPowerPercent = realMax, realPercent
-target.Power:SetValue(65)
-assert(gem(target).Text.alpha == 1)
+focus.Power:SetValue(65)
+assert(gem(focus).Text.alpha == 1)
 
 -- the level fits inside the badge's rim, and again after FlareUI lays the level out by itself
 local function levelFits(f)
@@ -140,17 +143,17 @@ assert(sample.plain:IsShown() and not sample.dressed.runic:IsShown(), "FlareUI S
 ns.SettingsPreview.activeSpec = { key = "uf.pickColors" }
 UF.DrawSample(sample, "flareui")
 assert(sample.dressed.runic:IsShown() and not sample.plain:IsShown())
--- leaving Edit Mode: the target is gone and its frame turns to a sample, health colour first, while the power bar
+-- leaving Edit Mode: the focus is gone and its frame turns to a sample, health colour first, while the power bar
 -- still holds the real, secret number (and the client may go on calling its value secret)
-local was, editing = state.target, ns.EditPreviewing
+local was, editing = state.focus, ns.EditPreviewing
 env.UnitPowerMax = function() return "hidden" end
-target.Power:SetValue("hidden")
-state.target, ns.EditPreviewing = nil, function() return true end
-target.Health:SetStatusBarColor(0.5, 0.5, 0.5)
-assert(gem(target).Text:GetText() == "")
+focus.Power:SetValue("hidden")
+state.focus, ns.EditPreviewing = nil, function() return true end
+focus.Health:SetStatusBarColor(0.5, 0.5, 0.5)
+assert(gem(focus).Text:GetText() == "")
 local getValue = Widget.GetValue
 function Widget:GetValue() return "hidden" end
-target.Power:SetValue(0.5)
-assert(gem(target).Text:GetText() == "1500", gem(target).Text:GetText())
-Widget.GetValue, state.target, ns.EditPreviewing = getValue, was, editing
+focus.Power:SetValue(0.5)
+assert(gem(focus).Text:GetText() == "1500", gem(focus).Text:GetText())
+Widget.GetValue, state.focus, ns.EditPreviewing = getValue, was, editing
 print("runic: ok")

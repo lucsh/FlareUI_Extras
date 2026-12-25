@@ -15,7 +15,7 @@ ns.db.RegisterCallback = function(_, event, fn) callbacks[event] = fn end
 ns.Copy = { modules = {}, sections = {}, rows = {} }
 ui:load("Settings/Registry.lua", ns)
 env.FlareUI = ns
-local addon = { db = {} }
+local addon = { db = {}, Profile = function() return account end }
 local chunk = assert(loadfile(ADDON_DIR .. "/AutoFade.lua"))
 setfenv(chunk, env)("FlareUI_Extras", addon)
 
@@ -164,7 +164,7 @@ ui2:load("Settings/PadNav.lua", ns2)
 ui2:load("Settings/Panel.lua", ns2)
 ui2.env.FlareUI = ns2
 ui2.env.C_AddOns.IsAddOnLoaded = function(name) return name == "Conceal" end
-local addon2 = { db = {} }
+local addon2 = { db = {}, Profile = function() return "Default" end }
 local chunk2 = assert(loadfile(ADDON_DIR .. "/AutoFade.lua"))
 setfenv(chunk2, ui2.env)("FlareUI_Extras", addon2)
 assert(addon2.AutoFade.Start())

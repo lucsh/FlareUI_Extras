@@ -5,6 +5,11 @@ local EDGE = 4   -- FlareUI's INSET
 
 ns.styles = {}   -- by their saved names (Runic.lua)
 
+-- FlareUI's profile: this addon keeps its choices by its name
+function ns.Profile()
+    return FlareUI.db and FlareUI.db.GetCurrentProfile and FlareUI.db:GetCurrentProfile() or "Default"
+end
+
 -- Values can be secret in a fight: nil when this one is
 function ns.Plain(v)
     if issecretvalue and issecretvalue(v) then return nil end

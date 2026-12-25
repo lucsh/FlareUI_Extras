@@ -9,6 +9,9 @@ Adds two Frame Styles to FlareUI's settings. FlareUI still fills, colours and la
 - **Gemstone**: Runic without a power bar. Your portrait is a big gem that fills with your power; other
   frames keep the portrait and get a small gem.
 
+**Gem Combo Points** (FlareUI's Nameplates page, beside Combo Points; off until you tick it) draws the combo
+points on nameplates as small gems in stone frames.
+
 Also adds an **Auto Fade** page to FlareUI's settings: pick what fades while you are out of combat with no
 target. FlareUI's own fader does it; its Edit Mode choices are kept and come back when Auto Fade is off.
 The idea is from the addon Conceal; none of its code is used.

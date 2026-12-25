@@ -127,6 +127,7 @@ events:SetScript("OnEvent", function(_, event)
         ns.db = FlareUI_ExtrasDB
         ns.db.profiles = ns.db.profiles or {}
         if not ns.AutoFade.Start() then Say("Auto Fade is not available: this version of FlareUI fades its frames differently.") end
+        ns.PlateGems.Start()
         if not ns.HookStyle() then
             Say("this version of FlareUI is not supported: its Frame Style setting has changed.")
             return

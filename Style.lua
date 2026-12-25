@@ -5,9 +5,7 @@ local _, ns = ...
 local ORDER = { "runic", "gemstone" }
 local flare = FlareUI   -- FlareUI's own namespace, which it makes global (Core.lua)
 
-local function Profile()
-    return flare.db and flare.db.GetCurrentProfile and flare.db:GetCurrentProfile() or "Default"
-end
+local Profile = ns.Profile
 
 -- picked in this profile (FlareUI's own part of the pick can still be waiting for the reload)
 function ns.Picked()

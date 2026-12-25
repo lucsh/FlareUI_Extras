@@ -70,9 +70,7 @@ end
 --------------------------------------------------
 -- SAVED CHOICES, one set per FlareUI profile; only what differs from the defaults
 --------------------------------------------------
-local function Profile()
-    return flare.db and flare.db.GetCurrentProfile and flare.db:GetCurrentProfile() or "Default"
-end
+local Profile = ns.Profile
 local function Get(key)
     local saved = ns.db.fades[Profile()]
     local value = saved and saved[key]

@@ -1,8 +1,7 @@
 -- Runic: gold ring and health frame, a stone power bar and a gem.
 -- Gemstone (gemOnly): no power bar. The player's portrait gives way to a big gem that fills with the power; the
 -- others keep theirs, with a small gem that fills.
--- The art is this addon's own (Runic/,
--- cut by tools/art.py). FlareUI's bars, texts, portrait and ring are given that art and its places.
+-- The art is this addon's own (Runic/, cut by tools/art.py). FlareUI's bars, texts, portrait and ring are given that art and its places.
 -- All numbers are pixels of the design's mockup, from the middle of the health bar, with the portrait on
 -- the left; k scales them so that the bar is as long as FlareUI made it.
 local _, ns = ...
@@ -140,11 +139,11 @@ local function ShapeHealth(skin, f, k, sx, look)
         skin.Front = front
     end
     front:SetFrameLevel(f:GetFrameLevel() + 4)
-    local case = Tex(skin, "Case", front, nil, "ARTWORK", 0)
+    local case = Tex(skin, "Case", front, "ARTWORK", 0)
     case:SetTexture(Art("HealthFrame"))
     case:SetTexCoord(l, r, 0, 1)
     Centre(case, 760 * k, 135 * k, health, sx * -4.5 * k, 0)
-    local ornament = Tex(skin, "Ornament", front, nil, "ARTWORK", -1)
+    local ornament = Tex(skin, "Ornament", front, "ARTWORK", -1)
     ornament:SetTexture(Art("Ornament"))
     ornament:SetTexCoord(l, r, 0, 1)
     Centre(ornament, 60 * k, 108 * k, health, sx * 397.5 * k, 0)
@@ -158,7 +157,7 @@ local function ShapePower(skin, f, k, sx, look)
     power:SetStatusBarTexture(Art("PowerFill" .. side))
     power.bg:SetTexture(Art("PowerFill" .. side))
 
-    local stone = Tex(skin, "Stone", front, nil, "ARTWORK", 1)
+    local stone = Tex(skin, "Stone", front, "ARTWORK", 1)
     stone:SetTexture(Art("PowerFrame"))
     stone:SetTexCoord(l, r, 0, 1)
     Centre(stone, 735 * k, 121 * k, health, sx * 28 * k, POWER.y * k)
@@ -204,7 +203,7 @@ local function ShapeGem(skin, f, k, sx, look, big)
     power:SetSize(size.w * k, size.h * k)
     power:SetFrameLevel(f:GetFrameLevel() + (big and 9 or 12))   -- (big: under its frame, which is the ring's art)
     power:SetStatusBarTexture(Art(art))
-    local back = Tex(skin, "GemBack", power, nil, "BACKGROUND", -7)
+    local back = Tex(skin, "GemBack", power, "BACKGROUND", -7)
     back:SetTexture(Art(art))
     back:SetVertexColor(0.16, 0.16, 0.18)
     back:SetAllPoints(power)
@@ -301,13 +300,13 @@ local function ShapeSmall(skin, f)
         skin.Front = front
     end
     front:SetFrameLevel(f:GetFrameLevel() + 4)
-    local case = Tex(skin, "Case", front, nil, "ARTWORK", 0)
+    local case = Tex(skin, "Case", front, "ARTWORK", 0)
     case:SetTexture(Art("SmallFrame"))
     case:SetTextureSliceMargins(9, 9, 9, 9)
     case:SetAllPoints(f)
     local hl = f.TargetHighlight
     if hl then
-        local lit = Tex(skin, "Lit", hl, nil, "ARTWORK", 0)
+        local lit = Tex(skin, "Lit", hl, "ARTWORK", 0)
         lit:SetTexture(Art("SmallFrame"))
         lit:SetTextureSliceMargins(9, 9, 9, 9)
         lit:SetBlendMode("ADD")

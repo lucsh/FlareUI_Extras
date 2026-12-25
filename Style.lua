@@ -2,7 +2,7 @@
 -- To FlareUI they are FlareUI Style (ring, layout and saved setup are that style's); this addon remembers,
 -- per FlareUI profile, which one was picked, and dresses the frames after the reload.
 local _, ns = ...
-local ORDER = { "runic", "gemstone", "azerite" }
+local ORDER = { "runic", "gemstone" }
 local flare = FlareUI   -- FlareUI's own namespace, which it makes global (Core.lua)
 
 local function Profile()
@@ -12,17 +12,14 @@ end
 -- picked in this profile (FlareUI's own part of the pick can still be waiting for the reload)
 function ns.Picked()
     local name = ns.db and ns.db.profiles[Profile()]
-    if name == true then name = "azerite" end   -- (as 0.1 saved it)
     return ns.styles[name or ""] and name or nil
 end
 local function Remember(name) if ns.db then ns.db.profiles[Profile()] = name end end
 
-local function Usable(name) return not ns.styles[name].borrowed or ns.artPath ~= nil end
-
 -- the style the frames were made in: a pick counts from the next reload
 function ns.ReadStyle()
     local name = ns.Picked()
-    ns.active = name and Usable(name) and flare.UFRing.Style() == "flareui" and name or nil
+    ns.active = name and flare.UFRing.Style() == "flareui" and name or nil
     return ns.active
 end
 
@@ -36,10 +33,8 @@ function ns.HookStyle()
 
     local copy = flare.Copy and flare.Copy.rows and flare.Copy.rows["uf.frameStyle"]
     for _, name in ipairs(ORDER) do
-        if Usable(name) then
-            row.choices[#row.choices + 1] = { name, ns.styles[name].label }
-            if copy and copy.desc then copy.desc = copy.desc .. "\n* " .. ns.styles[name].about end
-        end
+        row.choices[#row.choices + 1] = { name, ns.styles[name].label }
+        if copy and copy.desc then copy.desc = copy.desc .. "\n* " .. ns.styles[name].about end
     end
 
     local choose, chosen = ring.ChooseStyle, ring.ChosenStyle
@@ -50,7 +45,7 @@ function ns.HookStyle()
     end
     function ring.ChosenStyle()
         local style, own = chosen(), ns.Picked()
-        return style == "flareui" and own and Usable(own) and own or style
+        return style == "flareui" and own or style
     end
 
     if flare.db and flare.db.RegisterCallback then

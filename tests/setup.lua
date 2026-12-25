@@ -64,7 +64,6 @@ env.C_Timer.NewTicker = function() end
 env.Enum.PowerType.Rage, env.Enum.PowerType.Energy = 1, 3
 env.UnitPowerType = function() return state.power or 0 end
 env.issecretvalue = function(v) return v == "hidden" end
-env.C_AddOns.DoesAddOnExist = function(name) return name == "AzeriteUI6" end
 state.targettarget = { name = "Juniper", health = 70, power = 20, level = 40, online = true }
 state.focus = { name = "Wolf", health = 50, power = 20, level = 40, online = true, hostile = true }
 
@@ -89,7 +88,7 @@ local clean = { UF.CreateSample, UF.DrawSample, Ring.ChooseStyle, Ring.ChosenSty
 local function load()
     addon = {}
     UF.CreateSample, UF.DrawSample, Ring.ChooseStyle, Ring.ChosenStyle = unpack(clean)
-    for i = 4, 6 do row.choices[i] = nil end
+    for i = 4, 5 do row.choices[i] = nil end
     for line in io.lines(ADDON_DIR .. "/FlareUI_Extras.toc") do
         local file = line:match("^(%w+%.lua)%s*$")
         if file then

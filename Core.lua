@@ -4,8 +4,8 @@ local _, ns = ...
 local skins = {}   -- FlareUI frame -> skin (live frames)
 
 --------------------------------------------------
--- WHAT AZERITEUI HAS NO PLACE FOR
--- The rectangular border and backdrop, dividers, and FlareUI's dragon. Moved onto a hidden frame: their
+-- WHAT THE STYLES HAVE NO PLACE FOR
+-- The rectangular border and backdrop, and dividers. Moved onto a hidden frame: their
 -- anchors stay, and FlareUI goes on setting them as before.
 --------------------------------------------------
 local attic = CreateFrame("Frame")
@@ -31,31 +31,6 @@ end
 local GONE = { "Border", "Separator", "PortraitDivider", "ShiftMana", "ShiftManaSeparator" }
 
 --------------------------------------------------
--- BADGES
---------------------------------------------------
-local PVP = { Alliance = "icon_badges_alliance", Horde = "icon_badges_horde" }
-local RANK = { worldboss = "icon_badges_boss", elite = "icon_classification_elite",
-    rare = "icon_classification_rare", rareelite = "icon_classification_rare" }
-
--- FlareUI picks the crest and shows it; its art is swapped as it is set
-local function PvPArt(icon, atlas)
-    local side = type(atlas) == "string" and (atlas:find("Alliance") and "Alliance" or atlas:find("Horde") and "Horde")
-    if not side then return end
-    icon:SetTexture(ns.Art(PVP[side]))
-    icon:SetTexCoord(0, 1, 0, 1)
-end
-
--- where FlareUI would show its dragon
-local function DrawRank(skin, shown)
-    local rank = skin.Rank
-    if not rank then return end
-    local unit = skin.f.fuiUnit
-    local art = shown and (RANK[ns.Plain(UnitClassification(unit)) or ""] or "icon_classification_elite")
-    if art then rank:SetTexture(ns.Art(art)) end
-    rank:SetShown(art and true or false)
-end
-
---------------------------------------------------
 -- FITTING
 --------------------------------------------------
 function ns.Fit(skin)
@@ -65,7 +40,7 @@ function ns.Fit(skin)
     local ok, err = pcall(function()
         for _, key in ipairs(GONE) do ns.Hide(f[key], true) end
         local style = ns.styles[skin.style]
-        if (style.borrowed or style.gemOnly) and f.Power.fuiManaCost then ns.Hide(f.Power.fuiManaCost:GetParent(), true) end   -- (a flat strip: wrong on an orb)
+        if style.gemOnly and f.Power.fuiManaCost then ns.Hide(f.Power.fuiManaCost:GetParent(), true) end   -- (a flat strip: wrong on a gem)
         if f.TargetHighlight then
             ns.Hide(f.TargetHighlight.Border, true)
             ns.Hide(f.TargetHighlight.Border2, true)
@@ -73,7 +48,6 @@ function ns.Fit(skin)
         if not InCombatLockdown() then f:SetBackdrop(nil) end
         style.Shape(skin, f)
         ns.CaseColor(skin)
-        if f.RingFrame then DrawRank(skin, f.RingFrame.Boss:IsShown()) end
     end)
     skin.fitting = nil
     if not ok then geterrorhandler()(err) end
@@ -106,18 +80,6 @@ function ns.NewSkin(f, name)
     local skin = { f = f, style = name, playerFrame = isPlayer and f or nil, side = "RIGHT" }
     hooksecurefunc(f.Border, "SetBackdropBorderColor", function(_, r, g, b) ns.CaseColor(skin, r, g, b) end)
     if style.Hook then style.Hook(skin, f) end
-    if style.borrowed and f.PvPIcon then hooksecurefunc(f.PvPIcon, "SetAtlas", PvPArt) end
-    local ring = f.RingFrame
-    if ring then
-        hooksecurefunc(ring.Boss, "SetShown", function(_, shown) DrawRank(skin, shown) end)
-        hooksecurefunc(ring.Boss, "Hide", function() DrawRank(skin, false) end)
-    end
-    if isPlayer then
-        skin.powerColor = { f.Power:GetStatusBarColor() }
-        hooksecurefunc(f.Power, "SetStatusBarColor", function(_, r, g, b)
-            if skin.isResource then ns.ColorResource(skin, f, r, g, b) end
-        end)
-    end
     return skin
 end
 
@@ -134,7 +96,6 @@ local function Attach(f)
         hooksecurefunc(f.RingFrame.Disc, "SetSize", function() QueueFit(skin) end)   -- (the level by itself)
     end
     Fit(skin)
-    if ns.styles[skin.style].borrowed and f.PvPIcon and f.PvPIcon.GetAtlas then PvPArt(f.PvPIcon, f.PvPIcon:GetAtlas()) end
 end
 
 --------------------------------------------------
@@ -165,18 +126,12 @@ events:SetScript("OnEvent", function(_, event)
         FlareUI_ExtrasDB = FlareUI_ExtrasDB or {}
         ns.db = FlareUI_ExtrasDB
         ns.db.profiles = ns.db.profiles or {}
-        ns.FindArt()
         if not ns.AutoFade.Start() then Say("Auto Fade is not available: this version of FlareUI fades its frames differently.") end
         if not ns.HookStyle() then
             Say("this version of FlareUI is not supported: its Frame Style setting has changed.")
             return
         end
-        if not ns.ReadStyle() then
-            if ns.Picked() == "azerite" and not ns.artPath then
-                Say("the Azerite style needs AzeriteUI6 or TSFrames in your AddOns folder (it can stay disabled) and a restart of the game.")
-            end
-            return
-        end
+        if not ns.ReadStyle() then return end
         for _, name in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "GROUP_ROSTER_UPDATE" }) do
             events:RegisterEvent(name)
         end
@@ -187,11 +142,7 @@ events:SetScript("OnEvent", function(_, event)
         C_Timer.NewTicker(0.5, ns.AttachAll, 60)
     elseif event == "UNIT_DISPLAYPOWER" or event == "UNIT_POWER_UPDATE" or event == "PLAYER_TARGET_CHANGED" then
         for f, skin in pairs(skins) do
-            if skin.Refresh then
-                if f.fuiUnit == "player" then skin.Refresh(skin) end
-            elseif skin.isResource and event == "UNIT_DISPLAYPOWER" then
-                ns.ShapeResource(skin, f)
-            end
+            if f.fuiUnit == "player" then skin.Refresh(skin) end
         end
         return
     elseif event == "PLAYER_REGEN_ENABLED" then
@@ -200,16 +151,3 @@ events:SetScript("OnEvent", function(_, event)
     end
     ns.AttachAll()
 end)
-
-SLASH_FLAREUIEXTRAS1 = "/fuix"
-SLASH_FLAREUIEXTRAS2 = "/fuiaz"   -- (its name before 0.5)
-SlashCmdList.FLAREUIEXTRAS = function(msg)
-    if not ns.db then return end
-    if (msg or ""):lower():match("^%s*crystal%s*$") then
-        ns.db.alwaysCrystal = not ns.db.alwaysCrystal or nil
-        Say(ns.db.alwaysCrystal and "the crystal for mana too." or "the orb for mana.")
-        for _, skin in pairs(skins) do QueueFit(skin) end
-        return
-    end
-    Say("pick Runic, Gemstone or Azerite under Frame Style in FlareUI's Unit Frames settings; fading is on its Auto Fade page. /fuix crystal: a crystal instead of Azerite's mana orb.")
-end

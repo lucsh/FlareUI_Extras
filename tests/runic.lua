@@ -1,7 +1,24 @@
 env.FlareUI_ExtrasDB = nil
+-- not picked: the options are there, the frames are untouched
 load()
+assert(#row.choices == 5 and row.choices[4][1] == "runic" and row.choices[5][2] == "Gemstone", "the new styles")
+assert(ns.Copy.rows["uf.frameStyle"].desc:find("Runic"))
+assert(not addon.active and player.Border:GetParent() == player and art(player.Health:GetStatusBarTexture()) ~= "HealthFill")
+-- picking one: shown as picked, drawn only after the reload
 Ring.ChooseStyle("runic")
-assert(Ring.ChosenStyle() == "runic")
+assert(Ring.ChosenStyle() == "runic" and Ring.Style() == "flareui" and Ring.choice == nil)
+assert(player.Border:GetParent() == player, "nothing changes before the reload")
+Ring.ChooseStyle("forever") assert(Ring.ChosenStyle() == "forever")
+Ring.ChooseStyle("flareui") assert(Ring.ChosenStyle() == "flareui")
+Ring.ChooseStyle("runic")
+-- the pick belongs to FlareUI's profile
+ACCOUNT = "Alt" assert(Ring.ChosenStyle() == "flareui")
+fireDb("OnProfileCopied", "Main") assert(Ring.ChosenStyle() == "runic")
+fireDb("OnProfileReset") assert(Ring.ChosenStyle() == "flareui")
+-- a style that is gone (Azerite, up to 0.5): FlareUI's own
+env.FlareUI_ExtrasDB.profiles.Alt = "azerite"
+assert(Ring.ChosenStyle() == "flareui") load() assert(not addon.active)
+ACCOUNT = "Main" assert(Ring.ChosenStyle() == "runic")
 local events = load()
 assert(addon.active == "runic")
 local function near(a, b) return math.abs(a - b) < 0.01 end
@@ -81,6 +98,15 @@ assert(#errors == 0, errors[1])
 assert(near(player.Health:GetWidth(), w) and near(player:GetHeight(), h) and near(player.RingFrame:GetScale(), s))
 assert(art(player.Health:GetStatusBarTexture()) == "HealthFill" and near(h, 244 * 212 / 719))
 
+-- threat goes on the case
+local function case(f)
+    for _, w in ipairs(ui.widgets) do if art(w) == "HealthFrame" and w.parent and w.parent.parent == f then return w end end
+end
+player.Border:SetBackdropBorderColor(1, 0, 0, 1)
+assert(case(player) and case(player).color[1] == 1 and case(player).color[2] == 0, "threat colours the case")
+player.Border:SetBackdropBorderColor(ns.BORDER_COLOR.r, ns.BORDER_COLOR.g, ns.BORDER_COLOR.b, 1)
+assert(case(player).color[2] == 1, "its own colour at rest")
+
 -- a fight: protected sizes and click areas wait
 ui.combat = true
 local setHeight = Widget.SetHeight
@@ -105,8 +131,8 @@ env.UnitPower = realPower
 assert(tonumber(gem(sample.dressed.runic).Text:GetText()), "a preview shows a sample number, never the real one")
 assert(#errors == 0, errors[1])
 assert(e.width > 0 and e.height > 0 and sample.dressed.runic:IsShown())
-UF.DrawSample(sample, "azerite", { preset = true })
-assert(sample.dressed.azerite:IsShown() and not sample.dressed.runic:IsShown() and #errors == 0, errors[1])
+UF.DrawSample(sample, "gemstone", { preset = true })
+assert(sample.dressed.gemstone:IsShown() and not sample.dressed.runic:IsShown() and #errors == 0, errors[1])
 -- FlareUI Style's own preview stays FlareUI's, large or as a card; other settings' previews show the style in use
 ns.SettingsPreview = { activeSpec = { key = "uf.frameStyle", value = "flareui" } }
 UF.DrawSample(sample, "flareui")

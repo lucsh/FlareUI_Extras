@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: FlareUI Extras
 ## Notes: Two more Frame Styles for FlareUI, Runic and Gemstone, gem combo points on nameplates, and an Auto Fade page: hide what you don't need out of combat.
-## Version: 0.8.0
+## Version: 0.8.1
 ## IconTexture: Interface\AddOns\FlareUI_Extras\Icon
 ## Category: User Interface
 ## Dependencies: FlareUI

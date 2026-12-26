@@ -39,6 +39,13 @@ assert(near(player.Power:GetWidth() / player.Health:GetWidth(), 658 / 719))
 target.Power:SetValue(65) assert(not gem(target):IsShown() and target.Power:GetAlpha() == 1)
 assert(near(player.Health:GetWidth(), 212), "FlareUI's length")
 
+-- the bars fill by their plain share: FlareUI (7.4.6) starts them where its own ring ends, which isn't there
+local function full(bar) local _, max = bar:GetMinMaxValues() return bar:GetValue() / max end
+for _, f in ipairs({ player, target, focus }) do
+    assert(not f.Health.fuiStart and not f.Power.fuiStart, f.fuiUnit)
+    local power = env.UnitPower(f.fuiUnit) / env.UnitPowerMax(f.fuiUnit)
+    assert(near(full(f.Power), power), f.fuiUnit .. ": " .. full(f.Power) .. " for " .. power)
+end
 -- the gem: FlareUI's power, in its colour
 assert(gem(player).Text:GetText() == "48" and gem(player).Stone.color[3] == 0.8)
 state.player.power = 31

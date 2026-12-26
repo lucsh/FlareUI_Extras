@@ -86,6 +86,7 @@ end
 local function Attach(f)
     if skins[f] or not (f.Health and f.Power and f.Border) then return end
     if f.TargetHighlight and not f.fuiLaid then return end   -- (a tile is laid out a frame after it is built)
+    ns.PlainBars(f)
     local skin = ns.NewSkin(f, ns.active)
     skins[f] = skin
     -- every layout of FlareUI's re-places the health bar; the ring can be laid out by itself too

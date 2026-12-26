@@ -21,6 +21,31 @@ function ns.ReadStyle()
     return ns.active
 end
 
+-- FlareUI Style's bars start filling where FlareUI's ring stops covering them (7.4.6). These styles have the ring
+-- elsewhere, and a gem for a bar: nothing is covered.
+local function Dressed(f)
+    if f.fuiSample then return f.fuxDressed end
+    if ns.db then return ns.active end
+    -- (FlareUI's first layout, before this addon has started)
+    local saved = FlareUI_ExtrasDB and FlareUI_ExtrasDB.profiles
+    return saved and ns.styles[saved[Profile()] or ""]
+end
+do
+    local ring = flare and flare.UFRing
+    local start = ring and ring.BarStart
+    if start then
+        function ring.BarStart(f, ...)
+            if Dressed(f) then return 0 end
+            return start(f, ...)
+        end
+    end
+end
+-- a frame laid out before that was known
+function ns.PlainBars(f)
+    local set = flare.UnitFrames.SetBarStarts
+    if set and (f.Health.fuiStart or f.Power.fuiStart) then set(f, "LEFT", "LEFT", f:GetWidth(), f:GetHeight(), 0, false, 0) end
+end
+
 function ns.HookStyle()
     local ring = flare and flare.UFRing
     local settings = flare and flare.Settings
@@ -82,7 +107,10 @@ function ns.HookSamples()
         local named = opts and opts.preset or spec and spec.key == "uf.frameStyle"
         if style == "flareui" and ns.active and not named then style = ns.active end
         local own = ns.styles[style]
-        if own and not box.dressed[style] then box.dressed[style] = create(box, box.fuiUnit) end
+        if own and not box.dressed[style] then
+            box.dressed[style] = create(box, box.fuiUnit)
+            box.dressed[style].fuxDressed = true
+        end
         local f = own and box.dressed[style] or box.plain
         box.plain:SetShown(f == box.plain)
         for _, other in pairs(box.dressed) do other:SetShown(other == f) end

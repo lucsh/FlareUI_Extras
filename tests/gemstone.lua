@@ -19,6 +19,13 @@ assert(focus.Portrait:GetParent() == focus and gem(focus).Frame:IsShown())
 -- no stone bar anywhere
 for _, w in ipairs(ui.widgets) do assert(art(w) ~= "PowerFrame") end
 
+-- the bars fill by their plain share: FlareUI (7.4.6) starts them where its own ring ends, which isn't there
+local function full(bar) local _, max = bar:GetMinMaxValues() return bar:GetValue() / max end
+for _, f in ipairs({ player, target, focus }) do
+    assert(not f.Health.fuiStart and not f.Power.fuiStart, f.fuiUnit)
+    local power = env.UnitPower(f.fuiUnit) / env.UnitPowerMax(f.fuiUnit)
+    assert(math.abs(full(f.Power) - power) < 0.001, f.fuiUnit .. ": " .. full(f.Power) .. " for " .. power)
+end
 -- a focus without power: no gem
 local realMax = env.UnitPowerMax
 env.UnitPowerMax = function() return 0 end

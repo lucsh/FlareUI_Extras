@@ -67,6 +67,22 @@ env.issecretvalue = function(v) return v == "hidden" end
 state.targettarget = { name = "Juniper", health = 70, power = 20, level = 40, online = true }
 state.focus = { name = "Wolf", health = 50, power = 20, level = 40, online = true, hostile = true }
 
+-- FlareUI 7.4.6: values through a curve on the unit's percent
+env.Enum.LuaCurveType = env.Enum.LuaCurveType or { Linear = 0, Step = 1 }
+env.C_CurveUtil = { CreateCurve = function()
+    return { points = {}, SetType = function() end, AddPoint = function(self, x, y) table.insert(self.points, { x, y }) end }
+end }
+local function Along(curve, x)
+    local p = type(curve) == "table" and curve.points
+    if not p then return x * 100 end
+    for i = 2, #p do
+        if x <= p[i][1] then return p[i - 1][2] + (p[i][2] - p[i - 1][2]) * (x - p[i - 1][1]) / (p[i][1] - p[i - 1][1]) end
+    end
+    return p[#p][2]
+end
+env.UnitHealthPercent = function(unit, _, curve) return Along(curve, env.UnitHealth(unit) / env.UnitHealthMax(unit)) end
+env.UnitPowerPercent = function(unit, _, _, curve) return Along(curve, env.UnitPower(unit) / env.UnitPowerMax(unit)) end
+
 UF:Init()
 ui:flushTimers()
 local Ring = ns.UFRing
@@ -83,11 +99,11 @@ env.AbbreviateNumbers = tostring
 env.ComboPoints = 0
 env.GetComboPoints = function() return env.ComboPoints end
 Widget.SetTextureSliceMargins = Widget.SetTextureSliceMargins or function() end
-local clean = { UF.CreateSample, UF.DrawSample, Ring.ChooseStyle, Ring.ChosenStyle }
+local clean = { UF.CreateSample, UF.DrawSample, Ring.ChooseStyle, Ring.ChosenStyle, Ring.BarStart }
 -- a reload: FlareUI's own functions again, then the addon's files as the TOC lists them
 local function load()
     addon = {}
-    UF.CreateSample, UF.DrawSample, Ring.ChooseStyle, Ring.ChosenStyle = unpack(clean)
+    UF.CreateSample, UF.DrawSample, Ring.ChooseStyle, Ring.ChosenStyle, Ring.BarStart = unpack(clean, 1, 5)
     for i = 4, 5 do row.choices[i] = nil end
     for line in io.lines(ADDON_DIR .. "/FlareUI_Extras.toc") do
         local file = line:match("^(%w+%.lua)%s*$")
